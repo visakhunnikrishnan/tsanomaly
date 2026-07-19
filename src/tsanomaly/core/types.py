@@ -6,7 +6,8 @@ open. All types JSON-round-trip via ``to_dict``/``from_dict``.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, field
+from tsanomaly.core.compat import dataclass
 from enum import Enum
 from typing import Any, Literal
 

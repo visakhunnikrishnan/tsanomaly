@@ -20,7 +20,7 @@
 pip install tsanomaly
 ```
 
-Python 3.10+ is supported.
+Python 3.9+ is supported.
 
 ## Core concepts
 

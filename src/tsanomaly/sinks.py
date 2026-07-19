@@ -8,7 +8,7 @@ another or the hot path.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from tsanomaly.core.compat import dataclass
 from typing import Callable, Literal, Protocol
 
 from tsanomaly.core.types import Anomaly

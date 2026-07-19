@@ -7,7 +7,8 @@ to the evidence it describes.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import field
+from tsanomaly.core.compat import dataclass
 from datetime import datetime, timezone
 from typing import Any
 

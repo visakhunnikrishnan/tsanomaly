@@ -11,7 +11,7 @@ known.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from tsanomaly.core.compat import dataclass
 
 from tsanomaly.core.types import Episode
 

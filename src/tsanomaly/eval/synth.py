@@ -6,7 +6,8 @@ isolation or combination, with machine-readable ground-truth ranges.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import field
+from tsanomaly.core.compat import dataclass
 from typing import Literal
 
 import numpy as np

@@ -6,7 +6,7 @@ credit (Tatbul-style existence reward) is the honest currency for episodes.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from tsanomaly.core.compat import dataclass
 
 Range = tuple[int, int]  # (start_ts, end_ts) inclusive
 

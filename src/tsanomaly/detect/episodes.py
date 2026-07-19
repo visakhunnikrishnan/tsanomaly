@@ -8,7 +8,7 @@ of the last close re-opens (merges into) it. Emits lifecycle deltas
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from tsanomaly.core.compat import dataclass
 from typing import Literal
 
 from tsanomaly.core.config import EpisodeConfig

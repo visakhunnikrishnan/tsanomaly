@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Support Python 3.9.
+
 ## 0.1.0
 
 Initial release.

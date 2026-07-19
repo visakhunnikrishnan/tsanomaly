@@ -9,7 +9,8 @@ envelope.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import field
+from tsanomaly.core.compat import dataclass
 
 _DEFAULT_WINDOW_NS = 2 * 3600 * 10**9  # look back 2 h for a suspected cause
 

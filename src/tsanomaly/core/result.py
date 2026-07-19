@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import field
+from tsanomaly.core.compat import dataclass
 from typing import Any, Iterable
 
 import pandas as pd

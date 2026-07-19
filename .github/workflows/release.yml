@@ -57,12 +57,21 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist/
+      - name: Extract this version's notes from CHANGELOG.md
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v ver="$VERSION" '$0 == "## " ver {found=1; next} /^## / && found {exit} found' \
+            CHANGELOG.md > release_notes.md
+          if ! [ -s release_notes.md ]; then
+            echo "::warning::no CHANGELOG.md section found for ${VERSION}"
+            echo "See [CHANGELOG.md](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/CHANGELOG.md)." > release_notes.md
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
-          generate_release_notes: true
-          body: "See [CHANGELOG.md](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/CHANGELOG.md) for details."
+          body_path: release_notes.md

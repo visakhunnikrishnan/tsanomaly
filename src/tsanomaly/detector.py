@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import copy
 from collections import deque
-from dataclasses import dataclass, field, replace
+from dataclasses import field, replace
+from tsanomaly.core.compat import dataclass
 from typing import Any, Iterable
 
 import numpy as np

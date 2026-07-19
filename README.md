@@ -77,20 +77,7 @@ learned seasonality: day (strength 0.67), week (strength 0.84)
 
 ## How it works
 
-```
- samples --> [ clean ] --> [ profile ] --> [ seasonality ] --> [ baseline ]
-                                                                   |
-                       expected value + self-calibrating envelope <--+
-                                                                   |
-             [ episodes ] <-- outside the envelope? <----------------+
-                  |
-                  +--> [ regime check ]  "new normal" vs anomaly
-                  |
-                  +--> [ score 0-100 ]   magnitude x duration x persistence
-                            |
-                            +--> [ incidents ]  related episodes, lead/lag
-                            +--> [ explain ]    provenance + counterfactual
-```
+<img src="docs/images/pipeline.png" alt="the tsanomaly pipeline" width="860">
 
 For more details, refer to [docs/architecture.md](docs/architecture.md).
 

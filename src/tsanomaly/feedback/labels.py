@@ -7,7 +7,8 @@ guardrails (never fully silence, floor at 0.3x).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import field
+from tsanomaly.core.compat import dataclass
 
 from tsanomaly.core.types import Anomaly
 
