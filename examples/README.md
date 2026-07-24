@@ -1,10 +1,11 @@
 # Examples
 
 Runnable, illustrated examples on **real data**: the [Numenta Anomaly Benchmark
-(NAB)](https://github.com/numenta/NAB) corpus, also published on Kaggle as
-[`boltzmannbrain/nab`](https://www.kaggle.com/datasets/boltzmannbrain/nab) - real
-series with known-cause, documented anomalies. Each script downloads the series it
-needs on first run (each under 1 MB, cached in `examples/data/`, never committed),
+(NAB)](https://github.com/numenta/NAB) corpus - real series with known-cause,
+documented anomalies (also mirrored on Kaggle as
+[`boltzmannbrain/nab`](https://www.kaggle.com/datasets/boltzmannbrain/nab)).
+Each script downloads the series it needs from the NAB GitHub repository on
+first run (each under 1 MB, cached in `examples/data/`, never committed),
 prints its findings, and writes a chart to `images/`.
 
 ```bash

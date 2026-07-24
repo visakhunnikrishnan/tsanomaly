@@ -2,6 +2,11 @@
 
 **A Python library for autonomous, explainable, real-time anomaly detection on time-series metrics.**
 
+[![CI](https://github.com/visakhunnikrishnan/tsanomaly/actions/workflows/ci.yml/badge.svg)](https://github.com/visakhunnikrishnan/tsanomaly/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/tsanomaly)](https://pypi.org/project/tsanomaly/)
+[![Python versions](https://img.shields.io/pypi/pyversions/tsanomaly)](https://pypi.org/project/tsanomaly/)
+[![License](https://img.shields.io/pypi/l/tsanomaly)](LICENSE)
+
 ```
 pip install tsanomaly
 ```
@@ -83,21 +88,9 @@ For more details, refer to [docs/architecture.md](docs/architecture.md).
 
 ## Acknowledgements
 
-The architecture of `tsanomaly` - autonomous per-metric baselines, anomaly scoring
-against a metric's own history, automatic seasonality detection, and condensing
-concurrent anomalies into incidents - is inspired by the system described in
-**Anodot's published patents**:
-
-- [US 10,061,632 - System and method for transforming observed metrics into detected and scored anomalies](https://patents.google.com/patent/US10061632B2/en)
-- [US 10,061,677 - Fast automated detection of seasonal patterns in time series data](https://patents.google.com/patent/US10061677B2/en)
-- [US 2016/0210556 A1 - Heuristic inference of topological representation of metric relationships](https://patents.google.com/patent/US20160210556A1/en)
-- [US 2020/0233774 A1 - Efficient estimation of high-cardinality time-series models](https://patents.google.com/patent/US20200233774A1/en)
-- [US 12,101,343 - Event-based machine learning for a time-series metric](https://patents.google.com/patent/US12101343B2/en)
-
-`tsanomaly` borrows the *ideas* and implements them with different, modern mechanisms -
-adaptive conformal calibration, extreme-value tail modeling, Bayesian online changepoint
-detection, harmonic-mean evidence combination, and effective-signal correction - detailed
-in [docs/architecture.md](docs/architecture.md).
+The autonomous per-metric architecture is inspired by ideas in Anodot's published
+patents, implemented here with different, modern mechanisms - see the
+[acknowledgements in docs/architecture.md](docs/architecture.md#acknowledgements).
 
 ## License
 
