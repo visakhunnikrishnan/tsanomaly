@@ -34,8 +34,8 @@ def split_segments(ts_ns: np.ndarray, interval_ns: int, large_gap_intervals: int
     slices: list[slice] = []
     start = 0
     for b in breaks:
-        slices.append(slice(start, b + 1))
-        start = b + 1
+        slices.append(slice(start, int(b) + 1))
+        start = int(b) + 1
     slices.append(slice(start, len(ts_ns)))
     return slices
 
