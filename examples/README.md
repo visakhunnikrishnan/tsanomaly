@@ -8,7 +8,7 @@ needs on first run (each under 1 MB, cached in `examples/data/`, never committed
 prints its findings, and writes a chart to `images/`.
 
 ```bash
-pip install tsanomaly
+pip install "tsanomaly[plot]"
 python examples/quickstart.py
 ```
 
@@ -31,5 +31,5 @@ Data credits: the NAB corpus (Lavin & Ahmad, 2015) and the Bosch CNC Machining
 dataset (Tnani, Feil & Diepold, Procedia CIRP 107, 2022 -
 [boschresearch/CNC_Machining](https://github.com/boschresearch/CNC_Machining)),
 each distributed under its own license - which is why the files are downloaded at
-first run rather than shipped in this repository. The CNC example needs
-`pip install h5py`.
+first run rather than shipped in this repository. The `[plot]` extra installs
+matplotlib; the CNC example additionally needs `pip install h5py`.
