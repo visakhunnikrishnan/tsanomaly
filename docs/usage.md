@@ -5,6 +5,7 @@
 - [Input data](#input-data)
 - [Batch detection](#batch-detection)
 - [Understanding results](#understanding-results)
+- [Expected range](#expected-range)
 - [Explanations & model cards](#explanations--model-cards)
 - [Streaming & real-time](#streaming--real-time)
 - [State persistence](#state-persistence)
@@ -134,6 +135,24 @@ from this metric's own episode history), and **persistence** (sustained pressure
 blip) - then applies a noise discount for chronically flappy metrics. Episodes below
 the **report floor** (default 25) are the envelope's expected exceedances; they are
 tallied in `diagnostics` (`suppressed_noise_episodes`), never reported as anomalies.
+
+## Expected range
+
+What "normal" looks like for a metric, ahead of any data - the same expected
+line and calibrated envelope that detection uses:
+
+```python
+env = det.expected("payments.approved{country=DE}", horizon=48)
+env[0]            # Envelope(ts=..., expected=..., lo=..., hi=...)
+```
+
+One `Envelope` per upcoming sampling interval, starting right after the
+metric's last seen sample. Useful for dashboards (draw the expected band ahead
+of live data), capacity questions ("what does Sunday look like?"), and
+pre-checking values ("would X alert right now?"). The local trend is only
+extrapolated a few steps out; beyond that the level and seasonal shape carry
+the prediction - long horizons describe the metric's rhythm, not a point
+forecast.
 
 ## Explanations & model cards
 

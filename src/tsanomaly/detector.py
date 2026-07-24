@@ -726,6 +726,40 @@ class Detector:
             cooldown_left=p.get("cooldown_left", 0),
         )
 
+    def expected(self, metric_key: str, horizon: int = 1) -> list[Envelope]:
+        """Expected value and normal range for the next ``horizon`` sampling
+        intervals of a fitted metric - the same expected line and calibrated
+        envelope that detection itself uses, one :class:`Envelope` per
+        upcoming interval starting right after the metric's last seen sample.
+
+        The local trend is extrapolated only a few steps out; beyond that the
+        level and seasonal shape carry the prediction, so long horizons
+        describe the metric's rhythm rather than a point forecast."""
+        if horizon < 1:
+            raise ValueError("horizon must be >= 1")
+        from tsanomaly.io.dimensions import parse_metric_key
+
+        mid = parse_metric_key(metric_key)
+        rt = self._runtimes.get(mid)
+        if rt is None:
+            raise KeyError(f"unknown metric {metric_key!r}")
+        interval = rt.profile.interval_ns
+        out: list[Envelope] = []
+        for k in range(1, horizon + 1):
+            ts = rt.last_ts + k * interval
+            pf = rt.model.predict_at(ts)
+            hw = rt.aci.halfwidth(pf.scale)
+            out.append(
+                Envelope(
+                    ts=ts,
+                    expected=float(vtransform.invert(rt.profile.transform, pf.expected)),
+                    lo=float(vtransform.invert(rt.profile.transform, pf.expected - hw)),
+                    hi=float(vtransform.invert(rt.profile.transform, pf.expected + hw)),
+                    components={c: round(float(v), 6) for c, v in pf.components.items()},
+                )
+            )
+        return out
+
     def model_card(self, metric_key: str) -> dict[str, Any]:
         """Per-metric global explainability."""
         from tsanomaly.io.dimensions import parse_metric_key

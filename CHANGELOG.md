@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- New: `det.expected(metric, horizon)` returns the expected value and normal
+  range for upcoming intervals.
+
 ## 0.2.0
 
 - Smaller installs: matplotlib is now optional. If you use the plotting
