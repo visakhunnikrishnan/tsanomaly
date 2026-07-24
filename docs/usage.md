@@ -297,8 +297,7 @@ A deterministic synthetic generator (with a labeled anomaly taxonomy: `spike`, `
 rolling-origin backtester:
 
 ```python
-from tsanomaly.eval.synth import SynthSpec, PlantedAnomaly, generate
-from tsanomaly.eval.metrics import range_prf
+from tsanomaly.eval import SynthSpec, PlantedAnomaly, generate, range_prf
 
 spec = SynthSpec(days=16, anomalies=(PlantedAnomaly("spike", 4200, 9),))
 s = generate(spec, seed_key="demo")           # s.ts, s.values, s.labels

@@ -13,13 +13,19 @@ from tsanomaly.core.types import (
     Envelope,
     Episode,
     EpisodeKind,
+    Incident,
     MetricId,
     MetricType,
     Profile,
+    Provenance,
+    Sample,
     ScoreBreakdown,
     SeasonalComponent,
 )
 from tsanomaly.detector import Detector
+from tsanomaly.explain import Explanation
+from tsanomaly.sinks import AlertEvent, AlertSink, CallbackSink, LogSink
+from tsanomaly.storage import MemoryStateStore, MetricState, SQLiteStateStore, StateStore
 
 try:
     __version__ = _pkg_version("tsanomaly")
@@ -39,5 +45,17 @@ __all__ = [
     "EpisodeKind",
     "ScoreBreakdown",
     "Anomaly",
+    "Incident",
+    "Sample",
+    "Provenance",
+    "Explanation",
+    "AlertSink",
+    "AlertEvent",
+    "LogSink",
+    "CallbackSink",
+    "StateStore",
+    "MetricState",
+    "MemoryStateStore",
+    "SQLiteStateStore",
     "__version__",
 ]
