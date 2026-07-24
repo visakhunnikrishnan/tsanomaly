@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Support Python 3.13 and 3.14.
 - Fix `tsanomaly.__version__` reporting a stale version.
 - Fix reading TOML config files with non-ASCII characters on Windows.
 - State stores are context managers and `close()` releases the SQLite file,

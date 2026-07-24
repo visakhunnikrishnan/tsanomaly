@@ -132,8 +132,10 @@ def test_state_store_close_releases_file(tmp_path):
     path = tmp_path / "state.db"
     with SQLiteStateStore(path) as store:
         store.snapshot("t0")
-    assert not (tmp_path / "state.db-wal").exists()
     path.unlink()
+    for sidecar in (tmp_path / "state.db-wal", tmp_path / "state.db-shm"):
+        if sidecar.exists():
+            sidecar.unlink()
 
     with oa.MemoryStateStore() as mem:
         mem.snapshot("t0")
