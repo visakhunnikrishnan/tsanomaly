@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix `tsanomaly.__version__` reporting a stale version.
+
 ## 0.1.1
 
 - Support Python 3.9.
