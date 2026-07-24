@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Fix `tsanomaly.__version__` reporting a stale version.
+- Fix reading TOML config files with non-ASCII characters on Windows.
+- State stores are context managers and `close()` releases the SQLite file,
+  so `state.db` can be deleted or replaced on Windows.
 - Fix `from tsanomaly.storage import SQLiteStateStore` failing to import.
 - Export the full public API: `Incident`, `Sample`, `Provenance`, `Explanation`,
   alert sinks, and state stores from `tsanomaly`; evaluation utilities from

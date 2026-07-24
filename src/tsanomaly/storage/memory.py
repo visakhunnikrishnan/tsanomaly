@@ -29,3 +29,12 @@ class MemoryStateStore:
 
     def iter_metrics(self) -> Iterator[MetricId]:
         return iter(list(self._states.keys()))
+
+    def close(self) -> None:
+        return None
+
+    def __enter__(self) -> "MemoryStateStore":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()

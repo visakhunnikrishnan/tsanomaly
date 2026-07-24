@@ -215,6 +215,10 @@ det2.detect(new_df)                   # restores state lazily per metric
 State is versioned with a migration chain, and everything is deterministic: the same
 data and configuration always produce byte-identical results.
 
+Stores are context managers; call `close()` (or use `with`) when done so the
+database file is released - on Windows an open store blocks deleting or
+replacing `state.db`.
+
 ## Incidents
 
 When episodes on *different* metrics overlap in time far more than chance predicts,

@@ -108,7 +108,7 @@ class DetectorConfig(_Section):
             p = Path(toml_path)
             if not p.exists():
                 raise ConfigError(f"config file not found: {p}")
-            data = tomllib.loads(p.read_text())
+            data = tomllib.loads(p.read_text(encoding="utf-8"))
         if overrides:
             data = _deep_merge(data, overrides)
         try:
