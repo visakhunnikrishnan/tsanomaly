@@ -113,18 +113,30 @@ def test_out_of_order_within_grace_equals_ordered():
 
 
 def test_sqlite_store_roundtrip(tmp_path):
-    store = SQLiteStateStore(tmp_path / "state.db")
     ts, v, split = _fit_and_window(days=10, seed="sqlite")
     v_det = v[split:].copy()
     v_det[80:88] += 120.0
-    det = oa.Detector.auto(state=store)
-    det.fit(to_frame("m", ts[:split], v[:split]))
-    det.checkpoint()
-    store.snapshot("t0")
+    with SQLiteStateStore(tmp_path / "state.db") as store:
+        det = oa.Detector.auto(state=store)
+        det.fit(to_frame("m", ts[:split], v[:split]))
+        det.checkpoint()
+        store.snapshot("t0")
 
-    det2 = oa.Detector(det.config, SQLiteStateStore(tmp_path / "state.db"))
-    res = det2.detect(to_frame("m", ts[split:], v_det))
-    assert res.alerts(70), "restored-from-sqlite detector missed the planted spike"
+    with SQLiteStateStore(tmp_path / "state.db") as store2:
+        det2 = oa.Detector(det.config, store2)
+        res = det2.detect(to_frame("m", ts[split:], v_det))
+        assert res.alerts(70), "restored-from-sqlite detector missed the planted spike"
+
+
+def test_state_store_close_releases_file(tmp_path):
+    path = tmp_path / "state.db"
+    with SQLiteStateStore(path) as store:
+        store.snapshot("t0")
+    assert not (tmp_path / "state.db-wal").exists()
+    path.unlink()
+
+    with oa.MemoryStateStore() as mem:
+        mem.snapshot("t0")
 
 
 def test_seasonal_naive_beats_guard_on_seasonal_data():

@@ -18,7 +18,7 @@ def theil_sen(ts_ns: np.ndarray, values: np.ndarray, max_n: int = 2000) -> tuple
     if len(v) < 3:
         return 0.0, float(np.nanmedian(values) if len(values) else 0.0)
     if len(v) > max_n:
-        idx = np.linspace(0, len(v) - 1, max_n).astype(int)
+        idx = np.linspace(0, len(v) - 1, max_n).astype(np.int64)
         t_s, v = t_s[idx], v[idx]
     slope, intercept, _, _ = stats.theilslopes(v, t_s)
     return float(slope), float(intercept)

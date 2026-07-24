@@ -68,3 +68,9 @@ class SQLiteStateStore:
 
     def close(self) -> None:
         self._conn.close()
+
+    def __enter__(self) -> "SQLiteStateStore":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
