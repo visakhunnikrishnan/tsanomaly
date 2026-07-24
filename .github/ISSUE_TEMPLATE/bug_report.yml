@@ -1,0 +1,42 @@
+name: Bug report
+description: Something behaves incorrectly
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: tsanomaly version
+      placeholder: "0.2.0 (python -c 'import tsanomaly; print(tsanomaly.__version__)')"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Python version and OS
+      placeholder: "Python 3.12 on Ubuntu 24.04"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: >
+        Smallest code snippet that shows the problem. If it depends on data,
+        describe the shape (frequency, length, seasonality) or generate it
+        with numpy in the snippet.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead, including the full traceback if any.
+    validations:
+      required: true
