@@ -3,6 +3,9 @@
 Usage guide: docs/usage.md. Architecture: docs/architecture.md.
 """
 
+from importlib.metadata import PackageNotFoundError as _PackageNotFoundError
+from importlib.metadata import version as _pkg_version
+
 from tsanomaly.core.config import DetectorConfig
 from tsanomaly.core.result import DetectionResult
 from tsanomaly.core.types import (
@@ -18,7 +21,10 @@ from tsanomaly.core.types import (
 )
 from tsanomaly.detector import Detector
 
-__version__ = "0.1.0"
+try:
+    __version__ = _pkg_version("tsanomaly")
+except _PackageNotFoundError:
+    __version__ = "0.0.0+unknown"
 
 __all__ = [
     "Detector",
