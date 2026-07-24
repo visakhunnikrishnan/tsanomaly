@@ -33,6 +33,26 @@ jobs:
       - name: Tests
         run: pytest -q
 
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          pip install -e ".[dev]"
+      - name: Type check
+        run: mypy src
+      - name: Tests with coverage
+        run: pytest -q --cov=tsanomaly --cov-fail-under=85
+      - name: Coverage summary
+        run: python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+
   package:
     runs-on: ubuntu-latest
     steps:

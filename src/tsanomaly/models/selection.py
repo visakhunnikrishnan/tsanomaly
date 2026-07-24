@@ -45,7 +45,7 @@ def select_model(
         name: round(forecast_mae(factory, ts, values, n_splits=2, horizon=horizon), 4)
         for name, factory in candidates.items()
     }
-    winner = min(scores, key=scores.get)  # ties break toward the first (robust default)
+    winner = min(scores, key=scores.__getitem__)  # ties break toward the first (robust default)
     model = candidates[winner]()
     model.fit(ts, values)
     return model, {"selected": winner, "method": "rolling-origin MAE", "scores": scores}
