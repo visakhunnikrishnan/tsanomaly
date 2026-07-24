@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tsanomaly"
-version = "0.1.1"
+version = "0.2.0"
 description = "A Python library for autonomous, explainable, real-time anomaly detection on time-series metrics"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -42,7 +42,6 @@ dependencies = [
     "scipy>=1.10",
     "pandas>=2.0",
     "pydantic>=2.5",
-    "matplotlib>=3.7",
     "tomli>=2.0; python_version < '3.11'",
     "typing_extensions>=4.1; python_version < '3.11'",
 ]
@@ -54,6 +53,7 @@ Issues = "https://github.com/visakhunnikrishnan/tsanomaly/issues"
 Changelog = "https://github.com/visakhunnikrishnan/tsanomaly/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
 dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.15,<0.16", "mypy>=1.8"]
 
 [tool.setuptools.packages.find]

@@ -1,17 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
-- Support Python 3.13 and 3.14.
-- tsanomaly's types now check correctly under mypy/pyright in user code.
-- Fix `tsanomaly.__version__` reporting a stale version.
-- Fix reading TOML config files with non-ASCII characters on Windows.
-- State stores are context managers and `close()` releases the SQLite file,
-  so `state.db` can be deleted or replaced on Windows.
-- Fix `from tsanomaly.storage import SQLiteStateStore` failing to import.
-- Export the full public API: `Incident`, `Sample`, `Provenance`, `Explanation`,
-  alert sinks, and state stores from `tsanomaly`; evaluation utilities from
-  `tsanomaly.eval`.
+- Smaller installs: matplotlib is now optional. If you use the plotting
+  examples, install `tsanomaly[plot]`.
+- Support Python 3.13 and 3.14; tested on Linux, macOS, and Windows.
+- Windows is now fully supported: config files with non-ASCII characters
+  load correctly, and closing a state store (`store.close()` or `with`)
+  releases `state.db` so it can be deleted or replaced.
+- Everything in the docs is now importable as written, including
+  `from tsanomaly.storage import SQLiteStateStore`, evaluation helpers from
+  `tsanomaly.eval`, and `Incident` and the alert sinks from `tsanomaly`.
+- Type checkers (mypy, pyright) now understand tsanomaly's types in your code.
+- `tsanomaly.__version__` reports the correct version.
 
 ## 0.1.1
 
