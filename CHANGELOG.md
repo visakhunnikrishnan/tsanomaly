@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Fix `tsanomaly.__version__` reporting a stale version.
+- Fix `from tsanomaly.storage import SQLiteStateStore` failing to import.
+- Export the full public API: `Incident`, `Sample`, `Provenance`, `Explanation`,
+  alert sinks, and state stores from `tsanomaly`; evaluation utilities from
+  `tsanomaly.eval`.
 
 ## 0.1.1
 
