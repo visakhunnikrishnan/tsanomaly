@@ -1,6 +1,7 @@
 # tsanomaly - Usage Guide
 
 - [Installation](#installation)
+- [Command line](#command-line)
 - [Core concepts](#core-concepts)
 - [Input data](#input-data)
 - [Batch detection](#batch-detection)
@@ -22,6 +23,23 @@ pip install tsanomaly
 ```
 
 Python 3.9+ is supported.
+
+## Command line
+
+No Python required for a first look at a CSV (long `metric,ts,value` or wide
+format, same shapes `fit()` accepts):
+
+```bash
+tsanomaly detect metrics.csv                # learn on 70%, detect the rest, explain alerts
+tsanomaly detect metrics.csv --json         # deterministic JSON for scripts
+tsanomaly detect nightly.csv --fail-on-alert   # exit 1 on any alert (cron/CI)
+tsanomaly backtest metrics.csv              # alert rate it would have produced on this history
+tsanomaly detect --help                     # all flags
+```
+
+Both commands accept `--min-score`, `--assume-tz`, `--budget cheap|balanced|thorough`,
+`--coverage` (envelope target), and `--report-floor`. Naive timestamps are read
+as UTC unless `--assume-tz` says otherwise.
 
 ## Core concepts
 

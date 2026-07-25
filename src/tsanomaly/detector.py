@@ -380,9 +380,10 @@ class Detector:
                 break
         if ts_col is None:
             raise ValueError("fit_detect needs an explicit timestamp column")
-        cutoff = df[ts_col].quantile(split)
-        self.fit(df[df[ts_col] <= cutoff], assume_tz=assume_tz)
-        return self.detect(df[df[ts_col] > cutoff], assume_tz=assume_tz)
+        ts = pd.to_datetime(df[ts_col], errors="raise")
+        cutoff = ts.quantile(split)
+        self.fit(df[ts <= cutoff], assume_tz=assume_tz)
+        return self.detect(df[ts > cutoff], assume_tz=assume_tz)
 
     # ----------------------------------------------------------- internals
 
