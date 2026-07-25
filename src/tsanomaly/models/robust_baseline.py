@@ -178,7 +178,7 @@ class RobustBaseline:
             "kind": "robust_baseline",
             "interval_ns": self.interval_ns,
             "season_lens": self.season_lens,
-            "season_indices": [np.round(ix, 6).tolist() for ix in self.season_indices],
+            "season_indices": [ix.tolist() for ix in self.season_indices],
             "alpha": self.alpha,
             "beta": self.beta,
             "huber_c": self.huber_c,

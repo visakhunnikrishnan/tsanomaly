@@ -82,6 +82,11 @@ def _from_long(
 
     ts_ns = _to_utc_ns(df[ts_col], assume_tz)
     values = pd.to_numeric(df[value_col], errors="coerce").to_numpy(dtype=np.float64)
+    if len(values) and np.isnan(values).all() and df[value_col].notna().any():
+        raise IngestionError(
+            f"value column {value_col!r} is not numeric "
+            f"(e.g. {df[value_col].iloc[0]!r})"
+        )
 
     keys: list[MetricId] = []
     for i, raw in enumerate(df[metric_col].astype(str).to_numpy()):

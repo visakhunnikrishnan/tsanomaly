@@ -88,7 +88,7 @@ class ACICalibrator:
             "alpha_target": self.alpha_target,
             "gamma": self.gamma,
             "alpha_t": self.alpha_t,
-            "scores": [round(s, 6) for s in self.scores],
+            "scores": list(self.scores),
             "reservoir": self.scores.maxlen,
             "n_observed": self.n_observed,
             "n_outside": self.n_outside,

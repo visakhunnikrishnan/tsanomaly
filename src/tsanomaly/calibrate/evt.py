@@ -99,8 +99,8 @@ class TailModel:
 
     def state_dict(self) -> dict[str, Any]:
         return {
-            "all_s": [round(s, 5) for s in self.all_s],
-            "exceedances": [round(s, 5) for s in self.exceedances],
+            "all_s": [float(s) for s in self.all_s],
+            "exceedances": [float(s) for s in self.exceedances],
             "u": self.u if np.isfinite(self.u) else None,
             "n_total": self.n_total,
             "n_exc": self.n_exc,

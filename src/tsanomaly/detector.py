@@ -25,6 +25,7 @@ import pandas as pd
 from tsanomaly.calibrate.conformal import ACICalibrator
 from tsanomaly.calibrate.evt import TailModel
 from tsanomaly.core.config import DetectorConfig
+from tsanomaly.core.errors import IngestionError
 from tsanomaly.core.result import DetectionResult
 from tsanomaly.core.types import (
     Anomaly,
@@ -89,6 +90,7 @@ class _MetricRuntime:
     backfill_dropped: int = 0
     alerted: bool = False
     stalled: bool = False
+    nonfinite_dropped: int = 0
     recent_z: deque = field(default_factory=lambda: deque(maxlen=8))
     cooldown_left: int = 0  # post-regime samples with damped scores
 
@@ -191,6 +193,9 @@ class Detector:
             # operation? -> noise rate + duration-model seed.
             q = aci.halfwidth(1.0)
             outside = finite & (s > q)
+            # Exceedances during the scale estimate's cold-start convergence
+            # are artifacts, not flappiness.
+            outside[: max(64, len(outside) // 10)] = False
             n_episodes = 0
             run = 0
             ep_len = 0
@@ -211,8 +216,10 @@ class Detector:
             weeks = max(0.2, (grid_ts[-1] - grid_ts[0]) / _WEEK_NS)
             # Noise = episode rate IN EXCESS of what the envelope's nominal
             # miscoverage predicts (a calibrated 99.5% envelope legitimately lets
-            # ~0.5% of points out; only the surplus is "this metric is flappy").
-            expected_eps = 1.2 * (1.0 - self.config.envelope.target_coverage) * finite.sum()
+            # ~0.5% of points out; only the surplus is "this metric is flappy"),
+            # with a 2-sigma allowance for sampling noise in that count.
+            base = (1.0 - self.config.envelope.target_coverage) * finite.sum()
+            expected_eps = base + 2.0 * base**0.5
             noise_rate = round(max(0.0, n_episodes - expected_eps) / weeks, 3)
 
         prof = replace(prof, noise_rate=noise_rate)
@@ -268,6 +275,7 @@ class Detector:
                 "n_points": rt.n_points,
                 "warmup": rt.n_points < self.config.warmup.min_points,
                 "suppressed_noise_episodes": self._suppressed.get(mid.key(), 0),
+                "nonfinite_dropped": rt.nonfinite_dropped,
                 "drifting": rt.drift.drifting,  # early-refit signal
                 "backfill_dropped": rt.backfill_dropped,
             }
@@ -300,8 +308,17 @@ class Detector:
 
             grouped: dict[MetricId, list[tuple[int, float]]] = {}
             for key, t, v in samples:
+                t = int(t)
+                if 0 < t < 10**16:
+                    # Epoch nanoseconds for any modern date exceed 1e18;
+                    # smaller values are seconds/millis/micros and would
+                    # silently vanish as ancient backfill.
+                    raise IngestionError(
+                        f"timestamp {t} looks like seconds/millis/micros; "
+                        "update() expects epoch nanoseconds"
+                    )
                 mid = key if isinstance(key, MetricId) else parse_metric_key(str(key))
-                grouped.setdefault(mid, []).append((int(t), float(v)))
+                grouped.setdefault(mid, []).append((t, float(v)))
             series = {
                 mid: (
                     np.array([t for t, _ in pts], dtype=np.int64),
@@ -438,6 +455,12 @@ class Detector:
     ) -> None:
         cfg = self.config
         interval = rt.profile.interval_ns
+
+        if not np.isfinite(value):
+            # A non-finite reading is a data defect, not a measurement; one
+            # NaN inside the online model poisons the learned level forever.
+            rt.nonfinite_dropped += 1
+            return
 
         # Large ingestion gap: force-close and note it.
         if rt.last_ts and ts - rt.last_ts > cfg.preprocess.large_gap_intervals * interval:
