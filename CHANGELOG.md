@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- New `tsanomaly` command line: `tsanomaly detect metrics.csv` finds and
+  explains anomalies; `tsanomaly backtest metrics.csv` reports the alert
+  rate it would have produced. Tunable via `--budget`, `--coverage`, and
+  `--report-floor`; `--fail-on-alert` exits 1 for cron/CI use.
+- Fix `fit_detect` failing on string timestamp columns (e.g. a frame straight
+  from `read_csv`).
+
 ## 0.2.1
 
 - New: `det.expected(metric, horizon)` returns the expected value and normal

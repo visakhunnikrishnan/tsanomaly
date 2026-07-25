@@ -9,6 +9,7 @@
 
 ```
 pip install tsanomaly
+tsanomaly detect metrics.csv     # or straight from the terminal
 ```
 
 ## Why tsanomaly
