@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1
+
+- Fix: a NaN or infinite sample no longer silently disables detection for its
+  metric; such samples are skipped and counted in diagnostics.
+- Fix: a detector restored from a state store now scores identically to the
+  one that saved it.
+- Fix: clear error message when the value column is not numeric.
+- Fix: streaming `update()` rejects timestamps that are not epoch nanoseconds
+  (seconds/millis/micros) instead of silently dropping every sample.
+- Scores on obvious anomalies are now consistent across metrics with limited
+  history (envelope scale and noise-rate estimates no longer overreact to
+  sampling noise).
+
 ## 0.3.0
 
 - New `tsanomaly` command line: `tsanomaly detect metrics.csv` finds and
