@@ -5,7 +5,7 @@
 [![CI](https://github.com/visakhunnikrishnan/tsanomaly/actions/workflows/ci.yml/badge.svg)](https://github.com/visakhunnikrishnan/tsanomaly/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/tsanomaly)](https://pypi.org/project/tsanomaly/)
 [![Python versions](https://img.shields.io/pypi/pyversions/tsanomaly)](https://pypi.org/project/tsanomaly/)
-[![License](https://img.shields.io/pypi/l/tsanomaly)](LICENSE)
+[![License](https://img.shields.io/pypi/l/tsanomaly)](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/LICENSE)
 
 ```
 pip install tsanomaly
@@ -68,38 +68,38 @@ learned seasonality: day (strength 0.67), week (strength 0.84)
     for 16.0 h starting 2015-01-27 06:00 UTC - score 100.   # blizzard travel ban
 ```
 
-<img src="examples/images/quickstart.png" alt="quickstart: NYC taxi ridership with detected anomalies" width="820">
+<img src="https://raw.githubusercontent.com/visakhunnikrishnan/tsanomaly/main/examples/images/quickstart.png" alt="quickstart: NYC taxi ridership with detected anomalies" width="820">
 
 ## Examples
 
-- [quickstart.py](examples/quickstart.py)
-- [cnc_vibration.py](examples/cnc_vibration.py)
-- [streaming_alerts.py](examples/streaming_alerts.py)
-- [traffic_incident.py](examples/traffic_incident.py)
-- [root_cause.py](examples/root_cause.py)
-- [gallery.py](examples/gallery.py)
-- [adaptive_envelopes.py](examples/adaptive_envelopes.py)
+- [quickstart.py](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/examples/quickstart.py)
+- [cnc_vibration.py](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/examples/cnc_vibration.py)
+- [streaming_alerts.py](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/examples/streaming_alerts.py)
+- [traffic_incident.py](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/examples/traffic_incident.py)
+- [root_cause.py](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/examples/root_cause.py)
+- [gallery.py](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/examples/gallery.py)
+- [adaptive_envelopes.py](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/examples/adaptive_envelopes.py)
 
-<img src="examples/images/cnc_vibration.png" alt="CNC mill vibration with the two Bosch-labeled bad cycles surfaced" width="820">
+<img src="https://raw.githubusercontent.com/visakhunnikrishnan/tsanomaly/main/examples/images/cnc_vibration.png" alt="CNC mill vibration with the two Bosch-labeled bad cycles surfaced" width="820">
 
 ## Documentation
 
-- **[Usage guide](docs/usage.md)** - data formats, batch & streaming APIs, configuration,
+- **[Usage guide](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/docs/usage.md)** - data formats, batch & streaming APIs, configuration,
   persistence, incidents, events, feedback, evaluation utilities.
-- **[Architecture](docs/architecture.md)** - the full pipeline.
-- **[Examples](examples/)**
+- **[Architecture](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/docs/architecture.md)** - the full pipeline.
+- **[Examples](https://github.com/visakhunnikrishnan/tsanomaly/tree/main/examples/)**
 
 ## How it works
 
-<img src="docs/images/pipeline.png" alt="the tsanomaly pipeline" width="860">
+<img src="https://raw.githubusercontent.com/visakhunnikrishnan/tsanomaly/main/docs/images/pipeline.png" alt="the tsanomaly pipeline" width="860">
 
-For more details, refer to [docs/architecture.md](docs/architecture.md).
+For more details, refer to [docs/architecture.md](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/docs/architecture.md).
 
 ## Acknowledgements
 
 The autonomous per-metric architecture is inspired by ideas in Anodot's published
 patents, implemented here with different, modern mechanisms - see the
-[acknowledgements in docs/architecture.md](docs/architecture.md#acknowledgements).
+[acknowledgements in docs/architecture.md](https://github.com/visakhunnikrishnan/tsanomaly/blob/main/docs/architecture.md#acknowledgements).
 
 ## License
 
