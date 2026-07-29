@@ -42,7 +42,7 @@ class Explanation:
         lines.append(
             "Score breakdown: magnitude p={p_mag:.2e}, duration p={p_dur:.2e}, "
             "persistence p={p_shape:.2e} -> combined p={p_combined:.2e} "
-            "(noise shrinkage exponent {shrinkage:.2f}) -> score {score:.0f}".format(**ev)
+            "(noise penalty {noise_penalty:.1f} decades) -> score {score:.0f}".format(**ev)
         )
         if self.seasonality:
             season_txt = ", ".join(

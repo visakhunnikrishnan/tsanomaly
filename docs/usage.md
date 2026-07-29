@@ -15,6 +15,7 @@
 - [Feedback & alert priority](#feedback--alert-priority)
 - [Configuration](#configuration)
 - [Evaluation utilities](#evaluation-utilities)
+- [Visualization](#visualization)
 
 ## Installation
 
@@ -26,8 +27,26 @@ Python 3.9+ is supported.
 
 ## Command line
 
-No Python required for a first look at a CSV (long `metric,ts,value` or wide
-format, same shapes `fit()` accepts):
+The CSV can be long (`metric,ts,value`) or wide - the same shapes `fit()`
+accepts:
+
+**Long** - one row per observation:
+
+```csv
+metric,ts,value
+payments.approved,2026-06-01 00:00:00,1042
+payments.approved,2026-06-01 00:05:00,1180
+api.latency_p99,2026-06-01 00:00:00,231
+api.latency_p99,2026-06-01 00:05:00,229
+```
+
+**Wide** - a timestamp column plus one column per metric:
+
+```csv
+ts,cpu.total,mem.used
+2026-06-01 00:00:00,41.5,71.2
+2026-06-01 00:05:00,43.1,71.4
+```
 
 ```bash
 tsanomaly detect metrics.csv                # learn on 70%, detect the rest, explain alerts
@@ -37,21 +56,22 @@ tsanomaly backtest metrics.csv              # alert rate it would have produced 
 tsanomaly detect --help                     # all flags
 ```
 
-Both commands accept `--min-score`, `--assume-tz`, `--budget cheap|balanced|thorough`,
-`--coverage` (envelope target), and `--report-floor`. Naive timestamps are read
-as UTC unless `--assume-tz` says otherwise.
+Both `detect` and `backtest` accept `--min-score`, `--assume-tz`,
+`--budget cheap|balanced|thorough`, `--coverage` (envelope target), and
+`--report-floor`. Naive timestamps are read as UTC unless `--assume-tz` says
+otherwise.
 
 ## Core concepts
 
 | Term | Meaning |
 |---|---|
 | **Metric** | A named time series, optionally with dimensions: `payments.approved{country=DE}` |
-| **Envelope** | The calibrated corridor of normal values around the expected line (target: 99.5% of normal points inside) |
+| **Envelope** | The band of values considered normal at each moment, tuned so 99.5% of normal points fall inside it |
 | **Episode** | A run of consecutive out-of-envelope samples - the unit that gets scored |
 | **Anomaly** | A scored, explained episode (`score` 0–100) |
 | **Regime change** | A persistent shift resolved as a *new normal* rather than an anomaly |
 | **Incident** | Concurrent related anomalies grouped, ordered by who moved first |
-| **Report floor** | Episodes scoring below it (default 25) are counted as expected envelope noise, not reported |
+| **Report floor** | Episodes scoring below it (default 40) are counted as expected envelope noise, not reported |
 
 ## Input data
 
@@ -81,6 +101,9 @@ value from `value`/`y`/`val`. Dimensions can also be inline in the metric name:
 ```python
 df = pd.DataFrame({"cpu.total": cpu, "mem.used": mem}, index=timestamps)
 ```
+
+A timestamp column works too (e.g. a frame straight from `read_csv`): when there
+is no metric column, the timestamp column becomes the index automatically.
 
 **Timestamps** must be timezone-aware (everything is normalized to UTC internally).
 Naive timestamps raise an error unless you pass `assume_tz`:
@@ -143,16 +166,17 @@ a.metric.key()             # "payments.approved{country=DE}"
 a.episode.start_ts         # epoch ns; end_ts is None while still open
 a.episode.direction        # "up" | "down" | "both"
 a.episode.kind             # ANOMALY | REGIME_CHANGE | DATA_QUALITY
-a.breakdown                # p_mag, p_dur, p_shape, p_combined, shrinkage, score
+a.breakdown                # p_mag, p_dur, p_shape, p_combined, noise_penalty, score
 a.incident_id              # set when grouped into an incident
 ```
 
-The score combines three probabilities - **magnitude** (how rare a deviation this
-large is, from a learned tail model), **duration** (how rare an episode this long is,
-from this metric's own episode history), and **persistence** (sustained pressure vs. a
-blip) - then applies a noise discount for chronically flappy metrics. Episodes below
-the **report floor** (default 25) are the envelope's expected exceedances; they are
-tallied in `diagnostics` (`suppressed_noise_episodes`), never reported as anomalies.
+The score combines three questions, each judged against this metric's own history -
+**magnitude** (how far outside normal did it go?), **duration** (how long did it
+stay out?), and **persistence** (steady pressure or a single blip?) - then discounts
+metrics that produce episodes chronically. Episodes below the **report floor**
+(default 40) are the handful of points even a well-calibrated envelope lets out by
+design; they are tallied in `diagnostics` (`suppressed_noise_episodes`), never
+reported as anomalies.
 
 ## Expected range
 
@@ -203,16 +227,18 @@ det.fit(history_df)
 
 for metric_key, ts_ns, value in source:
     out = det.update([(metric_key, ts_ns, value)])
-    for a in out.anomalies:                 # episodes closed by this batch
-        page(a)
+    for a in out.anomalies:    # deviations that just ended, now fully scored
+        page(a)                # (attach a sink to be notified mid-episode)
 
 det.flush()    # drain the grace-window buffer at shutdown
 ```
 
-**Out-of-order data** is tolerated within a grace window (default 2 sampling
-intervals): samples are held briefly and released in timestamp order, so mildly
-shuffled delivery produces identical results to ordered delivery. Samples older than
-the grace window are counted as backfill and never retro-alerted.
+**Out-of-order data.** A sample is held until one 2 sampling intervals newer has
+arrived (`stream.grace_intervals`), then processed in timestamp order - so slightly
+shuffled delivery gives the same results as ordered delivery, with detection
+trailing the newest sample by those 2 intervals. A sample arriving later than that
+cannot be slotted back in; it is counted in diagnostics (`backfill_dropped`), never
+alerted.
 
 **Alert lifecycle.** Attach sinks to receive lifecycle events while an episode is still open:
 
@@ -227,8 +253,10 @@ det.add_sink(CallbackSink(lambda event: print(event.kind, event.anomaly.score)))
 Sinks are isolated - one failing sink never blocks another. `LogSink` logs via the
 standard `logging` module; implement the `AlertSink` protocol for Slack/PagerDuty/etc.
 
-**Stall detection.** A metric whose expected arrivals stop produces one
-`DATA_QUALITY` finding (not a value anomaly), and re-arms once data resumes:
+**Stall detection.** If a metric goes silent, `check_stalls` reports it once as a
+`DATA_QUALITY` finding - meaning "the data stopped", not "the values look wrong" -
+and then stays quiet; when data starts flowing again, watching resumes, so a future
+stall would be reported again:
 
 ```python
 stalled = det.check_stalls(now_ns=time.time_ns())
@@ -277,14 +305,22 @@ single-point episode only joins a multi-point episode whose span contains it.
 
 ## Events (deploys, campaigns)
 
-Feed known events and episodes that start shortly after one get a suspected-cause
-annotation in their explanation:
+An event is a real-world happening you tell the detector about - a deploy, a
+campaign launch, a config change, a maintenance window. The detector cannot know
+these from the metric data, so you register them yourself: a label, a start
+timestamp, and optionally an end.
+
+If an anomaly starts within 2 hours after a registered event, its explanation gets
+a suspected-cause note - the alert itself tells the reader what happened just
+before, instead of leaving them to dig:
 
 ```python
 det.events.ingest([{"attr": "deploy checkout-svc v2.14", "start": deploy_ts_ns}])
 # later: anomaly notes include
 # "started 25 min after event 'deploy checkout-svc v2.14' - suspected cause"
 ```
+
+Events only annotate explanations; detection, envelopes, and scores are unaffected.
 
 ## Feedback & alert priority
 
@@ -312,24 +348,61 @@ det = tsa.Detector.auto(
 )
 ```
 
-| Section | Key (default) | Meaning |
-|---|---|---|
-| - | `budget` (`"cheap"`) | `"cheap"` = robust default model; `"balanced"` runs a rolling-origin tournament between candidate models and records the scores |
-| `envelope` | `target_coverage` (0.995) | Fraction of normal points the envelope must contain |
-| | `aci_gamma` (0.02) | Conformal calibration step size |
-| `episodes` | `close_after` (3) | Consecutive in-envelope samples that close an episode |
-| | `merge_gap` (3) | Samples between excursions that merge into one episode |
-| `season` | `max_components` (2) | Max simultaneous seasonal components |
-| | `strength_floor` (0.3) | Minimum seasonal strength to accept a period |
-| `preprocess` | `hampel_k` (6.0) | Outlier scrub threshold in robust sigmas |
-| | `large_gap_intervals` (10) | Gap size that splits a series |
-| `score` | `min_alert_score` (70) | `alerts()` / escalation threshold |
-| | `report_floor` (25) | Below this, episodes count as expected noise |
-| | `noise_halfsat` (5.0) | Episodes/week at which the noise discount reaches half strength |
-| `regime` | `min_samples` (24) | Samples a stationary shift must hold before "new normal" re-anchors the baseline |
-| | `cooldown_samples` (64) | Post-re-anchor samples with damped scores while the new envelope re-warms |
-| `warmup` | `min_points` (64) | Points before scores are undamped |
-| `stream` | `grace_intervals` (2) | Out-of-order tolerance |
+### Settings you may want to change
+
+These five reflect decisions the library cannot make for you: how much compute to
+spend, how sensitive detection should be, which scores count as alerts, and how
+out-of-order your data delivery is:
+
+| Key (default) | Meaning |
+|---|---|
+| `budget` (`"cheap"`) | `"cheap"` = robust default model; `"balanced"` also tries the other candidate models on held-out history and keeps whichever forecasts best |
+| `envelope.target_coverage` (0.995) | Sensitivity: the fraction of normal points the envelope must contain. 0.995 means ~1 point in 200 falls outside during normal operation; raise it for fewer, bigger findings |
+| `score.min_alert_score` (70) | What counts as an alert: the `alerts()` / escalation threshold |
+| `score.report_floor` (40) | Episodes scoring below this are treated as expected envelope noise - tallied in diagnostics, not reported |
+| `stream.grace_intervals` (2) | Out-of-order tolerance in streaming: a sample is held until one this many sampling intervals newer has arrived, then processed in timestamp order; samples arriving later than that are counted but never alerted |
+
+### Internal settings
+
+The rest are guardrails around the learning. They are expressed in per-metric
+units - that metric's own sampling interval, sample counts, robust sigmas - so
+they adapt to each metric's cadence and noise on their own. The defaults are
+designed to be left alone:
+
+| Key (default) | Meaning |
+|---|---|
+| `envelope.aci_gamma` (0.02) | How quickly the envelope width reacts when its realized coverage drifts off target |
+| `envelope.absorb_delay` (64) | An envelope-breaking deviation waits this many samples before it counts as history: two or three anomalies arriving close together are all judged against the same pre-anomaly normal, instead of the first one softening the next one's score |
+| `episodes.close_after` (3) | Consecutive in-envelope samples that close an episode |
+| `episodes.merge_gap` (3) | Samples between excursions that merge into one episode |
+| `season.max_components` (2) | Max simultaneous seasonal components |
+| `season.strength_floor` (0.3) | Minimum seasonal strength to accept a period |
+| `preprocess.hampel_k` (6.0) | Outlier scrub: ignore, for learning purposes, any training point more than this many robust sigmas from its local neighborhood |
+| `preprocess.large_gap_intervals` (10) | Gap size that splits a series |
+| `score.noise_halfsat` (5.0) | Penalty for chronically jumpy metrics: at this many episodes/week of normal-operation noise, scores lose 25 points (the penalty caps at 50 points at twice this rate). Routine blips on a noisy metric are silenced, while overwhelming evidence - a sustained outage - still alerts |
+| `regime.min_samples` (24) | Samples a stationary shift must hold before "new normal" re-anchors the baseline |
+| `regime.cooldown_samples` (64) | Settling-in period after a "new normal": scores are halved for this many samples while the freshly re-anchored baseline is still learning the new level (the regime-change finding itself is not damped) |
+| `warmup.min_points` (64) | A new metric's scores are halved until it has seen this many points - too little history to alert at full confidence |
+
+### If a single large jump must always alert
+
+On most metrics it already does: a deviation rare enough in magnitude scores 70+
+on its own, even when it lasts a single sample. The exception is a metric whose
+own history is full of envelope-breaking noise - its scores are discounted
+(`score.noise_halfsat`), so a brief jump can land below the alert threshold.
+That is deliberate: on such a metric, large swings are routine. If those jumps
+must alert anyway:
+
+```python
+det = tsa.Detector.auto(score={"noise_halfsat": 50})   # 10x weaker noise discount
+```
+
+Raising `noise_halfsat` weakens the discount (a very large value effectively
+disables it); lowering `score.min_alert_score` is the blunter alternative. For a
+mixed fleet, run a second `Detector` with stricter settings for the critical
+metrics - and note that every metric's measured noise rate is visible in
+`det.model_card(key)["noise_rate_per_week"]`, so you can see exactly which
+metrics the discount affects.
 
 ## Evaluation utilities
 
@@ -347,4 +420,42 @@ pred = [(a.episode.start_ts, a.episode.end_ts) for a in result.alerts(70)]
 truth = [(t0, t1) for t0, t1, kind in s.labels]
 print(range_prf(pred, truth))                 # precision / recall / F1 over ranges
 ```
+
+## Visualization
+
+tsanomaly does not draw charts itself - matplotlib stays optional
+(`pip install tsanomaly[plot]`) - but `collect_envelopes=True` returns everything a
+chart needs: per point, the observed value, the expected value, the envelope
+bounds, and whether the point was outside. A complete example:
+
+```python
+import matplotlib.pyplot as plt
+import pandas as pd
+
+result = det.detect(recent_df, collect_envelopes=True)
+key = "payments.approved{country=DE}"
+env = result.envelopes[key]
+t = pd.to_datetime([e["ts"] for e in env])
+
+fig, ax = plt.subplots(figsize=(10, 3))
+ax.fill_between(t, [e["lo"] for e in env], [e["hi"] for e in env],
+                alpha=0.15, label="expected range")
+ax.plot(t, [e["expected"] for e in env], "--", linewidth=1, label="expected")
+ax.plot(t, [e["observed"] for e in env], linewidth=1.5, label="observed")
+for a in result.anomalies:                    # shade each episode's window
+    if a.metric.key() == key:
+        ax.axvspan(pd.to_datetime(a.episode.start_ts),
+                   pd.to_datetime(a.episode.end_ts or a.episode.start_ts),
+                   color="red", alpha=0.1)
+ax.legend()
+```
+
+To draw the expected band *ahead* of the data you have (dashboards, capacity
+planning), plot `det.expected(key, horizon=...)` the same way - each `Envelope`
+carries `ts`, `expected`, `lo`, and `hi`.
+
+For polished charts - the style used for the images in the README -
+[examples/plotting.py](../examples/plotting.py) is a self-contained set of
+matplotlib helpers meant to be copied into your own project, and the scripts in
+[examples/](../examples/) show it in use.
 

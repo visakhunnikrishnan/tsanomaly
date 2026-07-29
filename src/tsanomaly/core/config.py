@@ -23,6 +23,10 @@ class EnvelopeConfig(_Section):
     target_coverage: float = Field(0.995, gt=0.5, lt=1.0)  # fraction of normal points inside the envelope
     aci_gamma: float = Field(0.02, gt=0.0, lt=0.5)  # ACI step size
     reservoir: int = Field(512, ge=32)  # conformal residual reservoir
+    # An envelope-breaking magnitude waits this many samples before joining
+    # the learned history: anomalies closer together than this are all judged
+    # against the same pre-anomaly normal.
+    absorb_delay: int = Field(64, ge=0)
 
 
 class EpisodeConfig(_Section):
@@ -49,12 +53,12 @@ class PreprocessConfig(_Section):
 class ScoreConfig(_Section):
     min_alert_score: float = Field(70.0, ge=0.0, le=100.0)
     log10_full_scale: float = Field(6.0, gt=0.0)  # p=1e-6 -> score 100
-    noise_halfsat: float = Field(5.0, gt=0.0)  # episodes/week at which shrink lambda=1
+    noise_halfsat: float = Field(5.0, gt=0.0)  # episodes/week at which the noise penalty reaches half its cap
     # Episodes below this score are the envelope's *expected* exceedances (a
     # calibrated 99.5% envelope emits ~0.5% of points by design); they are
     # tallied in diagnostics, never emitted as anomalies. Not a silent cap:
     # the count is always reported.
-    report_floor: float = Field(25.0, ge=0.0, le=100.0)
+    report_floor: float = Field(40.0, ge=0.0, le=100.0)
 
 
 class RegimeConfig(_Section):

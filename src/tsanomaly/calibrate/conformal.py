@@ -45,12 +45,9 @@ class ACICalibrator:
     def observe(self, nonconformity: float, outside: bool, learn_score: bool = True) -> None:
         """Feed one realized coverage outcome; no-op while frozen.
 
-        The alpha_t coverage-feedback update runs on EVERY sample -- including
-        ones inside an open episode. Freezing it there silences the very misses
-        ACI must react to (an episode's opening points are exactly its coverage
-        errors) and alpha_t drifts upward on pure successes, silently narrowing
-        the envelope. Only the nonconformity reservoir is gated by
-        ``learn_score`` so anomalous magnitudes never widen future envelopes.
+        Fed for every sample up to and including the one that opens an
+        episode, then paused until close: one anomaly is one coverage miss,
+        not one per sample of its duration.
         """
         if self.frozen:
             return
@@ -62,18 +59,21 @@ class ACICalibrator:
                 0.5,
             )
         )
+        self.n_observed += 1
+        self.n_outside += int(outside)
         if learn_score:
-            # Reservoir AND the coverage diagnostic count only non-episode
-            # points: the diagnostic answers "is the envelope honest on normal
-            # data" -- a true incident's points are anomalies, not calibration
-            # misses. (alpha_t above still reacts to every sample.)
-            self.scores.append(float(nonconformity))
-            self.n_observed += 1
-            self.n_outside += int(outside)
+            self.learn_score(nonconformity)
+
+    def learn_score(self, nonconformity: float) -> None:
+        # Winsorized at 2x the current quantile: one huge anomaly's opening
+        # score must not stretch the envelope to its own magnitude.
+        self.scores.append(float(min(nonconformity, 2.0 * self._quantile())))
 
     def warm(self, nonconformities: np.ndarray) -> None:
+        # Same winsorization as learn_score(): raw warm-up on near-discrete
+        # metrics would stretch the envelope past the outages it must catch.
         for s in nonconformities[np.isfinite(nonconformities)]:
-            self.scores.append(float(s))
+            self.scores.append(float(min(s, 2.0 * self._quantile())))
         self.alpha_t = self.alpha_target
 
     def coverage_error(self) -> float | None:

@@ -105,9 +105,9 @@ def test_score_monotone_in_evidence():
     assert strong.score > weak.score
 
 
-def test_noise_shrinkage_reduces_score():
+def test_noise_penalty_reduces_score():
     cfg = ScoreConfig()
     quiet = score_episode(1e-6, 0.05, 0.3, 0.0, cfg)
     noisy = score_episode(1e-6, 0.05, 0.3, 20.0, cfg)
     assert noisy.score < quiet.score
-    assert noisy.shrinkage < 1.0
+    assert noisy.noise_penalty > 0.0 and quiet.noise_penalty == 0.0

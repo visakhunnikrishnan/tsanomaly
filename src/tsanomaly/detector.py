@@ -93,6 +93,7 @@ class _MetricRuntime:
     nonfinite_dropped: int = 0
     recent_z: deque = field(default_factory=lambda: deque(maxlen=8))
     cooldown_left: int = 0  # post-regime samples with damped scores
+    quarantine: list = field(default_factory=list)  # [samples_left, |z|] per crosser
 
 
 class Detector:
@@ -137,10 +138,17 @@ class Detector:
             seg = slice(0, len(ts))
         grid_ts, grid_vals, flags = regularize(ts[seg], vals[seg], interval)
 
-        hflags = hampel_flags(grid_vals, cfg.preprocess.hampel_window, cfg.preprocess.hampel_k)
-        mask = hflags | (flags == FLAG_INTERP)
-
-        prof = profile_series(grid_vals[~mask], interval)
+        interp = flags == FLAG_INTERP
+        # Profile before the outlier scrub: Hampel would strip exactly what
+        # classification needs (a binary metric's zeros, a latency tail's skew).
+        prof = profile_series(grid_vals[~interp], interval)
+        if prof.metric_type in _MODELLED_TYPES:
+            hflags = hampel_flags(
+                grid_vals, cfg.preprocess.hampel_window, cfg.preprocess.hampel_k
+            )
+            mask = hflags | interp
+        else:
+            mask = interp.copy()
         x = np.asarray(vtransform.apply(prof.transform, grid_vals), dtype=np.float64)
         clean = x.copy()
         clean[mask] = np.nan
@@ -189,10 +197,13 @@ class Detector:
             finite = np.isfinite(s)
             aci.warm(s[finite])
             tail.warm(s[finite])
-            # Replay: how often would this metric have alarmed under normal
-            # operation? -> noise rate + duration-model seed.
+        # Replay: how often would this metric have alarmed under normal
+        # operation? -> noise rate + duration-model seed. Skipped for enums:
+        # training values are learned categories, not exceedances.
+        if (residuals is not None and scales is not None
+                and prof.metric_type is not MetricType.ENUM):
             q = aci.halfwidth(1.0)
-            outside = finite & (s > q)
+            outside = finite & (s >= q) & (s > 0)
             # Exceedances during the scale estimate's cold-start convergence
             # are artifacts, not flappiness.
             outside[: max(64, len(outside) // 10)] = False
@@ -474,7 +485,14 @@ class Detector:
         hw = rt.aci.halfwidth(pf.scale)
         lo_t, hi_t = pf.expected - hw, pf.expected + hw
         z = (x - pf.expected) / pf.scale
-        outside = x > hi_t or x < lo_t
+        # Boundary-touching deviations are outside (on discrete metrics the
+        # quantile IS a data value); zero deviations never are, or zero-width
+        # stretches would flag every on-expectation sample.
+        outside = abs(x - pf.expected) >= hw and x != pf.expected
+        if rt.profile.metric_type is MetricType.ENUM:
+            # Category data: only a value outside the learned set is anomalous.
+            lo_v, hi_v = rt.profile.value_range
+            outside = value < lo_v or value > hi_v
 
         env = Envelope(
             ts=ts,
@@ -495,17 +513,29 @@ class Detector:
                     "outside": bool(outside),
                 }
             )
+        was_open = rt.tracker.open is not None
         events = rt.tracker.step(ts, value, env, z, outside)
 
         in_episode = rt.tracker.open is not None
-        # ACI's coverage feedback runs on EVERY sample (its misses are exactly
-        # the episode-opening points); only its score reservoir is frozen
-        # inside episodes. Model/tail adaptation freezes entirely so an ongoing
-        # anomaly cannot absorb itself.
-        rt.aci.observe(abs(z), outside, learn_score=not in_episode)
+        # Calibration learns up to and INCLUDING the episode-opening sample
+        # (one anomaly = one coverage miss); envelope-breaking magnitudes are
+        # quarantined for absorb_delay samples so nearby anomalies are judged
+        # against the same pre-anomaly normal.
+        if not was_open:
+            rt.aci.observe(abs(z), outside, learn_score=not outside)
+            if outside:
+                rt.quarantine.append([cfg.envelope.absorb_delay, abs(z)])
+            else:
+                rt.tail.observe(abs(z))
+        if rt.quarantine:
+            for item in rt.quarantine:
+                item[0] -= 1
+            while rt.quarantine and rt.quarantine[0][0] <= 0:
+                _, s = rt.quarantine.pop(0)
+                rt.aci.learn_score(s)
+                rt.tail.observe(s)
         if not in_episode:
             rt.model.update(ts, x)
-            rt.tail.observe(abs(z))
             rt.drift.update(abs(z))  # gradual-drift monitor
         rt.cusum.update(z)
         rt.bocpd.update(z)  # regime monitor runs on the full stream
@@ -623,6 +653,9 @@ class Detector:
         lands in diagnostics per metric. Regime changes and data-quality
         findings always report -- they are classifications, not noise.
 
+        The floor scales with warm-up/cooldown damping, or damping would hide
+        every early-life finding.
+
         A merge-reopened episode that closes again SUPERSEDES its earlier
         report (same metric + start): the sink keeps one entry per episode."""
         sink[:] = [
@@ -630,10 +663,10 @@ class Detector:
             if not (x.metric == anomaly.metric
                     and x.episode.start_ts == anomaly.episode.start_ts)
         ]
-        if (
-            anomaly.episode.kind is not EpisodeKind.ANOMALY
-            or anomaly.score >= self.config.score.report_floor
-        ):
+        cfg = self.config
+        damped = rt.n_points < cfg.warmup.min_points or rt.cooldown_left > 0
+        floor = cfg.score.report_floor * (cfg.warmup.damp if damped else 1.0)
+        if anomaly.episode.kind is not EpisodeKind.ANOMALY or anomaly.score >= floor:
             sink.append(anomaly)
         else:
             self._suppressed[rt.metric.key()] = self._suppressed.get(rt.metric.key(), 0) + 1
@@ -713,6 +746,7 @@ class Detector:
                 "fitted": rt.fitted,
                 "training": rt.training,
                 "cooldown_left": rt.cooldown_left,
+                "quarantine": [[int(n), float(s)] for n, s in rt.quarantine],
             }
             self.store.put(mid, MetricState(payload=payload, updated_ts=rt.last_ts))
 
@@ -748,6 +782,7 @@ class Detector:
             bocpd=Bocpd.from_state(p["bocpd"]) if "bocpd" in p else Bocpd(),
             drift=PageHinkley.from_state(p["drift"]) if "drift" in p else PageHinkley(),
             cooldown_left=p.get("cooldown_left", 0),
+            quarantine=[[int(n), float(s)] for n, s in p.get("quarantine", [])],
         )
 
     def expected(self, metric_key: str, horizon: int = 1) -> list[Envelope]:

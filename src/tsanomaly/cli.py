@@ -101,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="envelope target coverage, e.g. 0.995 (default 0.995)")
     common.add_argument("--report-floor", type=float, default=None,
                         help="episodes scoring below this are counted as noise, "
-                             "not reported (default 25)")
+                             "not reported (default 40)")
     common.add_argument("--json", action="store_true", help="machine-readable output")
 
     parser = argparse.ArgumentParser(

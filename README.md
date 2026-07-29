@@ -14,20 +14,28 @@ tsanomaly detect metrics.csv     # or straight from the terminal
 
 ## Why tsanomaly
 
-- **Zero configuration** - seasonality, model choice, and the expected-range "envelope"
-  are learned per metric.
-- **Calibrated** - envelope coverage is enforced by adaptive conformal inference; tail
-  rarity comes from extreme value theory, not Gaussian assumptions.
-- **Comparable scores** - magnitude × duration × persistence, judged against the
-  metric's own history: a 90 means the same rarity on any metric.
-- **Regime-aware** - a permanent level shift becomes one "new normal" finding and a
-  re-anchored baseline, not endless alerts.
-- **Incidents** - concurrent anomalies group into one finding, ordered by who moved
-  first: the root-cause hint.
-- **Real-time** - O(1) streaming updates, out-of-order tolerance, alert lifecycle with
-  pluggable sinks, stall detection, checkpoint/restore.
-- **Explainable** - every anomaly carries its expected range, score breakdown,
-  provenance, and a counterfactual.
+- **Nothing to configure** - feed it raw metrics; the sampling interval, daily/weekly
+  patterns, model choice, and expected range are learned per metric. No thresholds
+  to set or maintain.
+- **Few false alarms** - the expected range is continuously checked against what
+  actually happens (adaptive conformal inference), and how rare a deviation is comes
+  from the metric's own history (extreme value theory), not a bell-curve assumption
+  that breaks on real data.
+- **One threshold works everywhere** - every anomaly gets a 0-100 score from how far,
+  how long, and how persistent. A 90 means the same rarity on any metric, so you can
+  rank and alert across metrics with a single cutoff.
+- **A level shift alerts once** - when a metric permanently moves (a deploy, a config
+  change), you get one "new normal" finding and the baseline re-anchors, not days of
+  repeat alerts.
+- **Related alerts arrive as one incident** - metrics that break together are grouped
+  into a single finding, ordered by which moved first: a starting point for root
+  cause.
+- **Built for streaming** - O(1) per-sample updates, out-of-order tolerance, an
+  opened/escalated/closed alert lifecycle with pluggable sinks, silent-metric
+  detection, checkpoint/restore.
+- **Every alert explains itself** - the expected range it broke, the score breakdown,
+  what the model learned from which data, and the value that would *not* have
+  alerted.
 
 ## Quickstart
 
@@ -52,12 +60,12 @@ Output (NYC taxi ridership around the January 2015 blizzard):
 ```
 learned seasonality: day (strength 0.67), week (strength 0.84)
 
-`nyc.taxi.passengers` dropped to 7076 (expected 18060 to 25606)
-    for 33.0 h starting 2014-11-27 05:30 UTC - score 100.   # Thanksgiving
-`nyc.taxi.passengers` spiked to 23848 (expected 15488 to 19792)
-    for 6.0 h starting 2015-01-18 09:30 UTC - score 100.    # MLK weekend
-`nyc.taxi.passengers` dropped to 570 (expected 15629 to 22110)
-    for 39.0 h starting 2015-01-26 11:30 UTC - score 100.   # blizzard travel ban
+`nyc.taxi.passengers` dropped to 7076 (expected 15912.1 to 27621.4)
+    for 30.5 h starting 2014-11-27 05:30 UTC - score 100.   # Thanksgiving
+`nyc.taxi.passengers` dropped to 4729 (expected 17111.8 to 26890.1)
+    for 9.5 h starting 2015-01-26 14:30 UTC - score 100.    # blizzard arrives
+`nyc.taxi.passengers` dropped to 570 (expected 7971.81 to 24646.4)
+    for 16.0 h starting 2015-01-27 06:00 UTC - score 100.   # blizzard travel ban
 ```
 
 <img src="examples/images/quickstart.png" alt="quickstart: NYC taxi ridership with detected anomalies" width="820">
@@ -72,7 +80,7 @@ learned seasonality: day (strength 0.67), week (strength 0.84)
 - [gallery.py](examples/gallery.py)
 - [adaptive_envelopes.py](examples/adaptive_envelopes.py)
 
-<img src="examples/images/cnc_vibration.png" alt="CNC mill vibration with the two Bosch-labeled bad cycles flagged" width="820">
+<img src="examples/images/cnc_vibration.png" alt="CNC mill vibration with the two Bosch-labeled bad cycles surfaced" width="820">
 
 ## Documentation
 
