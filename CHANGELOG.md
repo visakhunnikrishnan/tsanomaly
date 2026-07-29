@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Fixed broken images and links on the PyPI project page. No code changes.
+
 ## 0.4.0
 
 - Fixed: healthy metrics slowly accumulated false alerts the longer detection
