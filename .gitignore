@@ -56,3 +56,4 @@ Thumbs.db
 
 # examples: downloaded datasets are cached, never committed
 examples/data/
+benchmark/

@@ -30,6 +30,21 @@ def test_detect_finds_planted_spike(csv_with_spike, capsys):
     assert "cli.metric" in out and "score" in out
 
 
+def test_detect_accepts_wide_csv(tmp_path, capsys):
+    ts, v = make_seasonal_series(days=10, seed_key="cli-wide")
+    v = v.copy()
+    v[-120:-112] += 150.0
+    df = pd.DataFrame({
+        "ts": pd.to_datetime(ts, utc=True).tz_localize(None),
+        "cpu.total": v,
+    })
+    path = tmp_path / "wide.csv"
+    df.to_csv(path, index=False)
+    assert main(["detect", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "cpu.total" in out
+
+
 def test_detect_json_is_machine_readable(csv_with_spike, capsys):
     assert main(["detect", str(csv_with_spike), "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)

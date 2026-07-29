@@ -120,19 +120,19 @@ def form_incidents(
             "evidence": "co-anomaly (concurrent episodes)",
             "chance_p": max(chance_ps) if chance_ps else None,
         }
-        aggregate = max(members, key=lambda m: m.score).breakdown
+        for i in members_idx:
+            out[i] = replace(anomalies[i], incident_id=inc_id)
+        tagged = [out[i] for i in members_idx]
         incidents.append(
             Incident(
                 id=inc_id,
-                members=tuple(members),
-                aggregate=aggregate,
+                members=tuple(tagged),
+                aggregate=max(tagged, key=lambda m: m.score).breakdown,
                 narration=narration,
                 started_ts=started,
                 ended_ts=max(ended_candidates),
             )
         )
-        for i in members_idx:
-            out[i] = replace(anomalies[i], incident_id=inc_id)
     return out, incidents
 
 

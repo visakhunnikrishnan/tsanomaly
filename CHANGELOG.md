@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0
+
+- Fixed: healthy metrics slowly accumulated false alerts the longer detection
+  ran. Scores are now calibrated - a 90 means the same rarity on any metric.
+- Fixed: when several anomalies arrived close together, the first could mask
+  the ones after it. Each now scores at full strength.
+- Fixed: sparse and binary metrics produced false alerts on routine values.
+  Bursts and sustained outages still alert.
+- Fixed: on chronically noisy metrics, even major sustained problems could
+  stay below alert strength. They now alert; brief blips remain quiet.
+- Fixed: strongly skewed metrics (e.g. latencies) were modeled without their
+  variance-stabilizing transform.
+- Fixed: wide-format CSVs (a timestamp column plus one column per metric)
+  were rejected.
+- New: on categorical metrics, a value never seen in training is detected;
+  known values never alert.
+- Routine low-scoring findings are no longer reported by default (the
+  `report_floor` default is now 40, was 25); alerts are unaffected.
+- API: `ScoreBreakdown.shrinkage` is renamed `noise_penalty`, and anomalies
+  in `Incident.members` now carry their `incident_id`.
+
 ## 0.3.1
 
 - Fix: a NaN or infinite sample no longer silently disables detection for its

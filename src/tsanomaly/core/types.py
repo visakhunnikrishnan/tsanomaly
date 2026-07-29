@@ -166,7 +166,7 @@ class ScoreBreakdown:
     p_dur: float
     p_shape: float
     p_combined: float
-    shrinkage: float
+    noise_penalty: float  # decades of rarity subtracted for a chronically noisy metric
     score: float  # 0-100
 
     def to_dict(self) -> dict[str, Any]:

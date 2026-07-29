@@ -53,10 +53,11 @@ def profile_series(values: np.ndarray, interval_ns: int) -> Profile:
         mtype, rule = MetricType.CONSTANT, "single value -> constant"
     elif n_unique <= 2:
         mtype, rule = MetricType.BINARY, "n_unique<=2 -> binary"
+    elif zero_frac > 0.6:
+        # Before enum: mostly-zero with few distinct values is sparse activity.
+        mtype, rule = MetricType.SPARSE, "zero_frac>0.6 -> sparse"
     elif n_unique <= 12 and int_frac > 0.99 and n >= 50:
         mtype, rule = MetricType.ENUM, "n_unique<=12 & integer -> enum"
-    elif zero_frac > 0.6:
-        mtype, rule = MetricType.SPARSE, "zero_frac>0.6 -> sparse"
     elif int_frac > 0.99:
         mtype, rule = MetricType.COUNT, "all-integer -> count"
     else:

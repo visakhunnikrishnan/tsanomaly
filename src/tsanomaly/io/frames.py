@@ -1,8 +1,9 @@
 """Frame ingestion.
 
 Accepts long frames (metric/ts/value plus optional dimension columns), wide
-frames (datetime index, one column per metric), and ``name{k=v}`` string keys.
-Emits per-metric, ts-sorted numpy arrays in UTC epoch nanoseconds.
+frames (datetime index or a timestamp column, one column per metric), and
+``name{k=v}`` string keys. Emits per-metric, ts-sorted numpy arrays in UTC
+epoch nanoseconds.
 
 Policy: duplicate (metric, ts) -> last wins, counted in diagnostics. Naive
 timestamps are rejected unless ``assume_tz`` is given.
@@ -33,8 +34,14 @@ def to_series_map(
     diagnostics: dict[str, Any] | None = None,
 ) -> SeriesMap:
     """Sniff the frame shape and return per-metric sorted arrays."""
-    if isinstance(df.index, pd.DatetimeIndex) and not _find_col(df, _METRIC_CANDIDATES):
-        return _from_wide(df, assume_tz, diagnostics)
+    if not _find_col(df, _METRIC_CANDIDATES):
+        if isinstance(df.index, pd.DatetimeIndex):
+            return _from_wide(df, assume_tz, diagnostics)
+        ts_col = _find_col(df, _TS_CANDIDATES)
+        if ts_col is not None and len(df.columns) > 1:
+            wide = df.drop(columns=[ts_col])
+            wide.index = pd.DatetimeIndex(pd.to_datetime(df[ts_col], errors="raise"))
+            return _from_wide(wide, assume_tz, diagnostics)
     return _from_long(df, assume_tz, diagnostics)
 
 

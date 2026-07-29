@@ -43,6 +43,20 @@ def test_wide_frame():
     assert set(out) == {MetricId("a"), MetricId("b")}
 
 
+def test_wide_frame_with_ts_column():
+    df = pd.DataFrame(
+        {
+            "ts": pd.to_datetime([1, 2, 3], unit="s", utc=True),
+            "a": [1.0, 2.0, 3.0],
+            "b": [4.0, 5.0, 6.0],
+        }
+    )
+    out = to_series_map(df)
+    assert set(out) == {MetricId("a"), MetricId("b")}
+    _, vals = out[MetricId("a")]
+    assert list(vals) == [1.0, 2.0, 3.0]
+
+
 def test_naive_timestamps_rejected():
     df = pd.DataFrame(
         {"metric": ["m"], "ts": [pd.Timestamp("2026-01-01")], "value": [1.0]}

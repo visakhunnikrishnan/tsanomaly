@@ -41,9 +41,9 @@ print(result.summary())
 for anomaly in result.alerts(min_score=70):
     print(anomaly.explain().headline)
 
-def overlapping_alerts(cycle):
+def overlapping(cycle, min_score):
     s, e = cycle["ts_start"].value, cycle["ts_end"].value
-    return [a for a in result.alerts(70)
+    return [a for a in result.alerts(min_score)
             if a.episode.start_ts < e and (a.episode.end_ts or a.episode.start_ts) >= s]
 
 print("\nground truth check (detect window):")
@@ -51,13 +51,18 @@ false_alerts = 0
 for c in cycles:
     if c["ts_start"] < cut:
         continue
-    hits = overlapping_alerts(c)
     if c["label"] == "bad":
+        hits = overlapping(c, 0)   # any reported finding, alert or not
         top = max((a.score for a in hits), default=0)
-        verdict = f"flagged (top score {top:.0f})" if hits else "MISSED"
+        if top >= 70:
+            verdict = f"alerted (score {top:.0f})"
+        elif hits:
+            verdict = f"reported below alert strength (score {top:.0f})"
+        else:
+            verdict = "MISSED"
         print(f"  {c['name']}  labeled bad -> {verdict}")
     else:
-        false_alerts += len(hits)
+        false_alerts += len(overlapping(c, 70))
 n_good = sum(1 for c in cycles if c["ts_start"] >= cut and c["label"] == "good")
 print(f"  {n_good} cycles labeled good -> {false_alerts} false alerts")
 trained_bad = [c["name"] for c in cycles if c["ts_start"] < cut and c["label"] == "bad"]
